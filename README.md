@@ -252,10 +252,10 @@ This brings us to Domain Name System (DNS) which is a hierarchical and decentral
 DNS lookup involves the following eight steps:
 
 1. A client types [example.com](http://example.com) into a web browser, the query travels to the internet and is received by a DNS resolver.
-2. The resolver then recursively queries a DNS root nameserver.
-3. The root server responds to the resolver with the address of a Top-Level Domain (TLD).
+2. The resolver then sends an iterative query to a DNS root nameserver.
+3. The root server responds to the resolver with the addresses of the Top-Level Domain (TLD) nameservers.
 4. The resolver then makes a request to the `.com` TLD.
-5. The TLD server then responds with the IP address of the domain's nameserver, [example.com](http://example.com).
+5. The TLD server then responds with the authoritative nameservers for [example.com](http://example.com).
 6. Lastly, the recursive resolver sends a query to the domain's nameserver.
 7. The IP address for [example.com](http://example.com) is then returned to the resolver from the nameserver.
 8. The DNS resolver then responds to the web browser with the IP address of the domain requested initially.
