@@ -611,6 +611,34 @@ Where the write is only done to the caching layer and the write is confirmed as 
 
 **Con**: There is a risk of data loss in case the caching layer crashes. We can improve this by having more than one replica acknowledging the write in the cache.
 
+## Read strategies
+
+Write policies decide how data gets written. Read strategies decide how the cache gets filled.
+
+### Cache-aside
+
+The application checks the cache first. On a miss, it reads from the database, stores the result in the cache, and returns it. This is the most common pattern, also known as lazy loading.
+
+**Pro**: Only data that is actually requested gets cached, and the system keeps working if the cache goes down.
+
+**Con**: Every miss costs an extra round trip, and data can go stale until it expires or is invalidated.
+
+### Read-through
+
+The application only talks to the cache. On a miss, the cache itself loads the data from the database.
+
+**Pro**: Application code stays simpler, since loading logic lives in the cache layer.
+
+**Con**: The cache needs to know how to reach the database, and the first request for any item is still slow.
+
+### Refresh-ahead
+
+The cache refreshes popular entries shortly before they expire, so most requests never see a miss.
+
+**Pro**: Lower latency for frequently read data.
+
+**Con**: If the cache guesses wrong, it wastes work refreshing data nobody asks for.
+
 ## Eviction policies
 
 Following are some of the most common cache eviction policies:
@@ -633,6 +661,24 @@ A distributed cache is a system that pools together the random-access memory (RA
 ![global-cache](https://raw.githubusercontent.com/karanpratapsingh/portfolio/master/public/static/courses/system-design/chapter-I/caching/global-cache.png)
 
 As the name suggests, we will have a single shared cache that all the application nodes will use. When the requested data is not found in the global cache, it's the responsibility of the cache to find out the missing piece of data from the underlying data store.
+
+## Common problems
+
+### Cache stampede
+
+When a popular entry expires, many requests miss at the same time and all hit the database together. We can avoid this by letting only one request rebuild the entry (using a lock) while the others wait or are served the old value.
+
+### Cache penetration
+
+Requests for data that doesn't exist always miss the cache and go straight to the database. We can prevent this by briefly caching "not found" results, or by checking a Bloom filter before querying.
+
+### Cache avalanche
+
+Many entries expire at the same moment, or the cache goes down, and the full load shifts to the database. Adding random jitter to TTLs spreads out expiry, and running cache replicas helps survive a node failure.
+
+### Hot keys
+
+A single key receives so much traffic that it overloads the cache node holding it. We can spread the load by copying the key to several nodes or keeping a small local cache in front.
 
 ## Use cases
 
