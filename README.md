@@ -551,27 +551,27 @@ Caches take advantage of the locality of reference principle _"recently requeste
 
 ## Caching and Memory
 
-Like a computer's memory, a cache is a compact, fast-performing memory that stores data in a hierarchy of levels, starting at level one, and progressing from there sequentially. They are labeled as L1, L2, L3, and so on. A cache also gets written if requested, such as when there has been an update and new content needs to be saved to the cache, replacing the older content that was saved.
+Caches are usually arranged in levels. A lookup checks the fastest level first and only moves to a slower one on a miss.
 
-No matter whether the cache is read or written, it's done one block at a time. Each block also has a tag that includes the location where the data was stored in the cache. When data is requested from the cache, a search occurs through the tags to find the specific content that's needed in level one (L1) of the memory. If the correct data isn't found, more searches are conducted in L2.
+In hardware, a CPU has its own cache levels, labeled L1, L2 and L3. Each level is larger but slower than the one before it.
 
-If the data isn't found there, searches are continued in L3, then L4, and so on until it has been found, then, it's read and loaded. If the data isn't found in the cache at all, then it's written into it for quick retrieval the next time.
+Software systems borrow the same idea. An application might keep a small in-memory cache (often called L1) and fall back to a shared cache like Redis (L2). There's no fixed number of levels, though: a single request can also pass through browser, CDN and database caches.
+
+If no level has the data, it's read from the primary data store and usually cached for the next request.
 
 ## Cache hit and Cache miss
 
 ### Cache hit
 
-A cache hit describes the situation where content is successfully served from the cache. The tags are searched in the memory rapidly, and when the data is found and read, it's considered a cache hit.
+A cache hit happens when the requested data is found in the cache.
 
 **Cold, Warm, and Hot Caches**
 
-A cache hit can also be described as cold, warm, or hot. In each of these, the speed at which the data is read is described.
+These terms describe how much of the frequently requested data the cache already holds:
 
-A hot cache is an instance where data was read from the memory at the _fastest_ possible rate. This happens when the data is retrieved from L1.
-
-A cold cache is the _slowest_ possible rate for data to be read, though, it's still successful so it's still considered a cache hit. The data is just found lower in the memory hierarchy such as in L3, or lower.
-
-A warm cache is used to describe data that's found in L2 or L3. It's not as fast as a hot cache, but it's still faster than a cold cache. Generally, calling a cache warm is used to express that it's slower and closer to a cold cache than a hot one.
+- **Cold**: The cache is empty, for example right after a restart, so most requests miss.
+- **Warm**: The cache is filling up, so a good share of requests hit.
+- **Hot**: The cache holds most of the frequently requested data, so nearly all requests hit.
 
 ### Cache miss
 
@@ -579,7 +579,13 @@ A cache miss refers to the instance when the memory is searched, and the data is
 
 ## Cache Invalidation
 
-Cache invalidation is a process where the computer system declares the cache entries as invalid and removes or replaces them. If the data is modified, it should be invalidated in the cache, if not, this can cause inconsistent application behavior. There are three kinds of caching systems:
+When the underlying data changes, the cached copy becomes stale. Cache invalidation is how we remove or refresh those stale entries. Common approaches are:
+
+- **TTL (time to live)**: Each entry expires automatically after a set time.
+- **Explicit invalidation**: The application deletes or updates the entry whenever the data changes.
+- **Purging**: A large group of entries, or the whole cache, is cleared at once.
+
+Closely related is the write policy, which decides how a write reaches the cache and the database. There are three common ones:
 
 ### Write-through cache
 
@@ -615,8 +621,8 @@ Where the write is only done to the caching layer and the write is confirmed as 
 
 Following are some of the most common cache eviction policies:
 
-- **First In First Out (FIFO)**: The cache evicts the first block accessed first without any regard to how often or how many times it was accessed before.
-- **Last In First Out (LIFO)**: The cache evicts the block accessed most recently first without any regard to how often or how many times it was accessed before.
+- **First In First Out (FIFO)**: Evicts the oldest entry, the one added first, no matter how often it has been used.
+- **Last In First Out (LIFO)**: Evicts the newest entry, the one added last, no matter how often it has been used.
 - **Least Recently Used (LRU)**: Discards the least recently used items first.
 - **Most Recently Used (MRU)**: Discards, in contrast to LRU, the most recently used items first.
 - **Least Frequently Used (LFU)**: Counts how often an item is needed. Those that are used least often are discarded first.
